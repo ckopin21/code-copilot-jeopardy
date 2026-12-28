@@ -33,8 +33,13 @@ test('turn player first chance, buzz line, pass and the +5s clue timer with thre
   try {
     await host.goto(`${baseURL}/?mode=host&fresh=1`);
     await host.getByRole('button', { name: new RegExp(pack.title) }).click();
+    // Wait for quick's Daily Double reset (2) to land before setting 0 so the two
+    // host:update-settings socket calls cannot race in WebKit (2026-12-28; rollback: drop toHaveValue checks).
+    const dailyDoubles = host.getByLabel('Daily Doubles', { exact: true });
     await host.getByRole('combobox', { name: /^Game length/ }).selectOption('quick');
-    await host.getByLabel('Daily Doubles', { exact: true }).fill('0');
+    await expect(dailyDoubles).toHaveValue('2');
+    await dailyDoubles.fill('0');
+    await expect(dailyDoubles).toHaveValue('0');
     await host.getByRole('combobox', { name: /^Answer timer/ }).selectOption('15');
     const credentials = await host.evaluate(() => JSON.parse(localStorage.getItem('blue-stage-host-room')!) as { roomCode: string; presentationUrl: string });
     for (const [index, phone] of phones.entries()) {

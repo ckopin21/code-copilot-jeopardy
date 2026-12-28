@@ -232,12 +232,21 @@ async function setPlayerCount(panel: Locator, count: 2 | 3 | 4 | 5) {
   }));
 }
 
+async function settleDevStage(panel: Locator) {
+  // Let React commit, ResizeObserver, and WebKit layout settle before measuring (2026-12-28).
+  await panel.locator('.dev-stage').evaluate(() => new Promise<void>((resolve) => {
+    requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+  }));
+}
+
 async function setCardState(panel: Locator, state: 'ready' | 'active' | 'fire' | 'cold') {
   await panel.locator('label').filter({ hasText: 'Selected card state' }).locator('select').selectOption(state);
+  await settleDevStage(panel);
 }
 
 async function setTurnPreview(panel: Locator, state: 'none' | 'board' | 'question') {
   await panel.locator('label').filter({ hasText: 'Turn preview' }).locator('select').selectOption(state);
+  await settleDevStage(panel);
 }
 
 async function setBoardMultiplier(panel: Locator, multiplier: 1 | 2 | 3) {
@@ -480,6 +489,7 @@ for (const viewport of [
     const baseline = await measurePlayerCard(selected);
 
     await setCardState(panel, 'fire');
+    await expect(selected).toHaveClass(/is-fire/);
     const fireOnly = await measurePlayerCard(selected);
     closeTo(fireOnly.width, baseline.width);
     closeTo(fireOnly.height, baseline.height);
@@ -489,6 +499,7 @@ for (const viewport of [
     expectTransparentStatusLane(fireOnly, 1);
 
     await setTurnPreview(panel, 'question');
+    await expect(selected).toHaveClass(/is-turn/);
     const fireTurn = await measurePlayerCard(selected);
     closeTo(fireTurn.width, baseline.width);
     closeTo(fireTurn.height, baseline.height);
