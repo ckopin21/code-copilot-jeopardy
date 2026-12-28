@@ -221,7 +221,13 @@ for (const viewport of menuViewports) {
   test(`desktop menu panels stay compact and centered at ${viewport.width}x${viewport.height}`, async ({ page }) => {
     await page.setViewportSize(viewport);
     await page.goto('/?game=trivia');
-    await expect(page.locator('.showcase-menu .menu-mode-grid')).toBeVisible();
+    const grid = page.locator('.showcase-menu .menu-mode-grid');
+    await expect(grid).toBeVisible();
+    // Wait for menu-desktop-layout.css (lazy Trivia route) to apply before measuring geometry (2026-12-28).
+    await expect(grid).toHaveCSS('max-width', '1280px');
+    await grid.evaluate(() => new Promise<void>((resolve) => {
+      requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+    }));
 
     const geometry = await page.evaluate(() => {
       const rect = (selector) => {

@@ -35,8 +35,12 @@ for (const pack of [americanHistoryAPack, americanHistoryBPack]) {
       }
       await selectPack.click();
       await expect(selectPack).toHaveAttribute('aria-pressed', 'true');
+      // Wait for marathon's Daily Double reset (6) before setting 0 so update-settings calls cannot race (2026-12-28).
+      const dailyDoubles = host.getByLabel('Daily Doubles', { exact: true });
       await host.getByRole('combobox', { name: /^Game length/ }).selectOption('marathon');
-      await host.getByLabel('Daily Doubles', { exact: true }).fill('0');
+      await expect(dailyDoubles).toHaveValue('6');
+      await dailyDoubles.fill('0');
+      await expect(dailyDoubles).toHaveValue('0');
       await host.getByRole('combobox', { name: /^Answer timer/ }).selectOption('none');
       const credentials = await host.evaluate(() => JSON.parse(localStorage.getItem('blue-stage-host-room')!) as { roomCode: string; presentationUrl: string });
       const names = ['US teen', 'Spanish teen', 'Norwegian teen'];
